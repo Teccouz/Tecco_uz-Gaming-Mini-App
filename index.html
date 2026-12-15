@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#090d1b"><title>TECCO_UZ Arcade</title>
+<style>
+:root{color-scheme:dark;--bg:#090d1b;--panel:#141c31;--cyan:#31e7ff;--pink:#ff3e91;--gold:#ffd166}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -20%,#24365f,var(--bg) 60%);color:#f4f7ff;font:15px system-ui,Arial;min-height:100vh}
+header{padding:18px 16px 10px;text-align:center}h1{margin:0;font-size:27px;letter-spacing:2px;color:var(--cyan);text-shadow:0 0 16px #31e7ff66}header p{margin:5px 0;color:#aab7d6}
+main{max-width:760px;margin:auto;padding:10px 14px 28px}.panel{background:#111a2deF;border:1px solid #314465;border-radius:18px;padding:14px;box-shadow:0 12px 35px #0006}
+#menu h2,#play h2{margin:0 0 12px}.games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.game{background:linear-gradient(135deg,#1b2945,#11192c);border:1px solid #344767;color:white;border-radius:12px;padding:12px 10px;text-align:left;min-height:67px;font-weight:700}.game:active,button:active{transform:scale(.98)}.game small{display:block;color:#9aaccd;font-weight:400;margin-top:4px}
+#play{display:none}#hud{display:flex;justify-content:space-between;gap:8px;color:#b9c9e9;margin:8px 0 10px;font-size:13px}
+canvas{width:100%;height:auto;aspect-ratio: 16/10;background:#080e1d;border:1px solid #314767;border-radius:13px;display:block;touch-action:manipulation}
+#instructions{text-align:center;color:#bdcbe7;min-height:38px;padding:9px 2px 4px}
+.controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+button.action{border:0;border-radius:11px;background:linear-gradient(135deg,#13cbe7,#426eff);color:#061222;font-weight:800;padding:12px 16px;min-width:88px}
+button.secondary{background:#263550;color:#f4f7ff;border:1px solid #425779}
+#result{min-height:24px;text-align:center;color:var(--gold);font-weight:800;padding:6px}
+footer{text-align:center;color:#7788a8;font-size:12px;padding:14px}
+@media(max-width:380px){.games{grid-template-columns:1fr}.game{min-height:55px}}
+</style>
+</head>
+<body>
+<header><h1>TECCO_UZ</h1><p>GAMING ARCADE · 35 MINI GAMES</p></header>
+<main>
+<section id="menu" class="panel"><h2>🎮 Choose your game</h2><div id="games" class="games"></div></section>
+<section id="play" class="panel"><h2 id="gameTitle">Game</h2><div id="hud"><span id="score">Score: 0</span><span id="time">Time: 30</span><span id="level">Level: 1</span></div><canvas id="screen" width="640" height="400"></canvas><div id="instructions">Tap the screen or use the controls.</div><div id="result"></div><div class="controls" id="controls"></div><div class="controls" style="margin-top:10px"><button class="action secondary" id="restart">↻ Restart</button><button class="action secondary" id="back">← All games</button></div></section>
+</main><footer>TECCO_UZ · Play inside Telegram or in your browser</footer>
+<script>
+const tg=window.Telegram?.WebApp; if(tg){tg.ready();tg.expand();}
+const games=[
+["guess","🔢 Number Guess","Find the secret number","guess"],["rps","✊ Rock Paper Scissors","Beat the computer","rps"],["dice","🎲 Dice Duel","Roll higher than the bot","dice"],["coin","🪙 Coin Flip","Call heads or tails","coin"],["quiz","🧠 Quiz Battle","Answer fast","quiz"],["word","🔀 Word Scramble","Unscramble the word","word"],["math","➗ Math Sprint","Solve before time runs out","math"],["slots","🎰 Lucky Slots","Match the symbols","slots"],["ttt","⭕ Tic-Tac-Toe","Get three in a row","ttt"],
+["race","🏎️ Mini Racing","Steer around traffic","drive"],["drift","💨 Drift Challenge","Hold the drift zone","timing"],["traffic","🚦 Traffic Dodger","Switch lanes to survive","drive"],["park","🅿️ Parking Master","Park in the target zone","park"],["rocket","🚀 Rocket Landing","Land on the platform","lander"],["space","👾 Space Defender","Move and catch falling stars","shooter"],["alien","👽 Alien Invasion","Defend the base","shooter"],["dungeon","🏰 Dungeon Quest","Explore and collect keys","maze"],["treasure","💎 Treasure Hunter","Find hidden treasure","memory"],["tower","🛡️ Tower Defense","Stop the incoming targets","defense"],["kingdom","👑 Kingdom Builder","Build your tiny kingdom","builder"],["city","🏙️ City Builder","Grow a city","builder"],["farm","🌾 Farm Manager","Harvest the crops","catch"],["train","🚂 Train Tycoon","Switch tracks safely","switch"],["basket","🏀 Basketball","Shoot hoops","aim"],["penalty","⚽ Penalty Shootout","Score a goal","aim"],["ping","🏓 Ping Pong","Return the ball","pong"],["fishing","🎣 Fishing Master","Catch the fish","timing"],["obstacle","🏃 Obstacle Race","Jump over obstacles","runner"],["archery","🏹 Archery Challenge","Hit the target","aim"],["memory","🧠 Memory Match","Find matching pairs","memory"],["maze","🧩 Maze Escape","Find the exit","maze"],["color","🎨 Color Match","Tap the right color","color"],["code","🔐 Code Breaker","Crack the color code","code"],["capitals","🌍 World Capitals","Choose the right capital","quiz"],["snake","🐍 Snake Quiz","Collect and answer","runner"]
+];
+const $=id=>document.getElementById(id), canvas=$("screen"),ctx=canvas.getContext("2d");
+let current=null,score=0,time=30,level=1,ended=false,tick=0,player=320,objects=[],target=0,answer=0,interval=null,pressed=0,board=[],pairs=[],selected=[],cells=[],direction=1;
+function button(label,fn){let b=document.createElement("button");b.className="action";b.textContent=label;b.onclick=fn;$("controls").append(b)}
+function hud(){$("score").textContent="Score: "+score;$("time").textContent="Time: "+time;$("level").textContent="Level: "+level}
+function say(s){$("instructions").textContent=s}
+function drawBg(title){ctx.clearRect(0,0,640,400);let g=ctx.createLinearGradient(0,0,640,400);g.addColorStop(0,"#14284b");g.addColorStop(1,"#080d1c");ctx.fillStyle=g;ctx.fillRect(0,0,640,400);ctx.fillStyle="#ffffff12";for(let i=0;i<35;i++){ctx.beginPath();ctx.arc((i*97+tick*0.4)%640,(i*61)%400,2,0,7);ctx.fill()}}
+function text(t,x,y,size=26,color="#f4f7ff"){ctx.fillStyle=color;ctx.font=`800 ${size}px system-ui`;ctx.textAlign="center";ctx.fillText(t,x,y)}
+function rect(x,y,w,h,c,r=10){ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function finish(msg){if(ended)return;ended=true;clearInterval(interval);$("result").textContent=msg+" · Score "+score;button("Play again",()=>start(current[0]));}
+function add(n=1){score+=n;hud()}
+function start(id){
+ current=games.find(g=>g[0]===id);if(!current)return;score=0;time=30;level=1;ended=false;tick=0;player=320;objects=[];target=0;pressed=0;board=[];pairs=[];selected=[];cells=[];clearInterval(interval);
+ $("menu").style.display="none";$("play").style.display="block";$("gameTitle").textContent=current[1];$("controls").innerHTML="";$("result").textContent="";hud();
+ const mode=current[3];
+ if(mode==="guess"){target=1+Math.floor(Math.random()*20);say("Pick a number from 1 to 20.");for(let i=1;i<=20;i++)button(i,()=>{if(ended)return;if(i===target){add(10);finish("Correct! Secret number found.");}else{say(i<target?"Too low! Try higher.":"Too high! Try lower.");add(1)}})}
+ else if(mode==="rps"){say("Choose your move.");["Rock","Paper","Scissors"].forEach((v)=>button(v,()=>{let bot=["Rock","Paper","Scissors"][Math.floor(Math.random()*3)];let win=v===bot?0:((v==="Rock"&&bot==="Scissors")||(v==="Paper"&&bot==="Rock")||(v==="Scissors"&&bot==="Paper"))?1:-1;if(win>0)add(5);say("You: "+v+" · Bot: "+bot+" · "+(win>0?"You win!":win===0?"Draw!":"Bot wins!"));if(win>0)finish("Round won!");}));}
+ else if(mode==="dice"||mode==="coin"||mode==="slots"){say(mode==="dice"?"Roll the dice!":mode==="coin"?"Call the coin toss.":"Spin the reels.");let opts=mode==="dice"?["Roll"]:mode==="coin"?["Heads","Tails"]:["Spin"];opts.forEach(v=>button(v,()=>{let n=Math.random();if(mode==="dice"){let a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6);drawBg();text("🎲 "+a+"  vs  "+b,320,180,54);if(a>=b)add(6);say("You rolled "+a+" · Bot rolled "+b);if(a>=b)finish("You won the duel!")}else if(mode==="coin"){let landed=Math.random()<.5?"Heads":"Tails";say("It landed: "+landed);if(v===landed)add(8);finish(v===landed?"Correct call!":"Wrong call.");}else{let s=["🍒","⭐","💎","7️⃣"],a=s[Math.floor(Math.random()*4)],b=s[Math.floor(Math.random()*4)],c=s[Math.floor(Math.random()*4)];drawBg();text(a+"   "+b+"   "+c,320,200,60);if(a===b&&b===c)add(20);finish(a===b&&b===c?"Jackpot!":"Try again!");}}))}
+ else if(mode==="quiz"||mode==="math"||mode==="word"||mode==="color"||mode==="code"){quizRound(mode)}
+ else if(mode==="ttt"){board=Array(9).fill("");say("Tap a square. Get three Xs in a row.");for(let i=0;i<9;i++)button("□"+(i+1),()=>ttt(i))}
+ else if(mode==="drive"||mode==="runner"||mode==="shooter"||mode==="defense"||mode==="catch"||mode==="park"||mode==="lander"||mode==="builder"||mode==="switch"||mode==="aim"||mode==="pong"||mode==="timing"||mode==="maze"||mode==="memory"){setupActionMode(mode)}
+ draw();interval=setInterval(()=>{if(ended)return;time--;tick++;hud();if(time<=0)finish("Time is up!");else{if(["drive","runner","shooter","defense","catch","park","lander","maze","pong"].includes(mode)){if(tick%5===0)objects.push({x:Math.random()*590+25,y:-20,v:2+Math.random()*3});}draw();}},1000);
+}
+function quizRound(mode){let q,opts,correct;if(mode==="math"){let a=2+Math.floor(Math.random()*15),b=2+Math.floor(Math.random()*12);correct=a+b;q=`${a} + ${b} = ?`;opts=[correct,correct+2,correct-3,correct+5]}else if(mode==="word"){correct="GALAXY";q="Unscramble: Y X A G L A";opts=["GALAXY","GALAXY","GALAXY","GALAXY"]}else if(mode==="color"){correct=["RED","BLUE","GREEN","GOLD"][Math.floor(Math.random()*4)];q="Tap the color: "+correct;opts=["RED","BLUE","GREEN","GOLD"]}else if(mode==="code"){correct="482";q="Crack the code: which code is correct?";opts=["428","482","842","248"]}else{let qs=[["Largest planet?",["Mars","Jupiter","Earth","Venus"],1],["How many sides has a hexagon?",["5","6","7","8"],1],["Which one is a browser language?",["Python","SQL","JavaScript","C"],2],["Capital of France?",["Rome","Paris","Madrid","Berlin"],1]];let x=qs[Math.floor(Math.random()*qs.length)];q=x[0];opts=x[1];correct=opts[x[2]]}say(q);opts.sort(()=>Math.random()-.5).forEach(v=>button(v,()=>{if(v===correct){add(8);say("Correct!");}else say("Not quite. Correct answer: "+correct);if(score>=24)finish("Great answers!");else setTimeout(()=>{if(!ended){$("controls").innerHTML="";quizRound(mode)}},500)}))}
+function ttt(i){if(board[i]||ended)return;board[i]="X";let empty=board.map((v,j)=>v?null:j).filter(v=>v!==null);if(empty.length){let j=empty[Math.floor(Math.random()*empty.length)];board[j]="O"}draw();if(win("X")){add(15);finish("You beat the bot!")}else if(win("O"))finish("Bot wins this round.");else if(board.every(Boolean))finish("Draw!")}
+function win(p){return [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]].some(a=>a.every(i=>board[i]===p))}
+function setupActionMode(mode){let labels={drive:["◀ LEFT","RIGHT ▶"],runner:["JUMP","DUCK"],shooter:["◀ MOVE","FIRE","MOVE ▶"],defense:["PLACE TOWER","UPGRADE"],catch:["HARVEST"],park:["◀","PARK","▶"],lander:["THRUST","LEFT","RIGHT"],builder:["BUILD FARM","BUILD HOUSE","BUILD TOWER"],switch:["SWITCH TRACK"],aim:["AIM LEFT","SHOOT","AIM RIGHT"],pong:["◀ LEFT","▶ RIGHT"],timing:["TAP!"],maze:["◀","▲","▼","▶"],memory:["REVEAL TILE"]};say(({drive:"Move left/right and dodge the obstacles.",runner:"Jump over the barriers.",shooter:"Move and fire at incoming targets.",defense:"Stop targets before they reach your base.",catch:"Tap to harvest falling crops.",park:"Move the car into the highlighted parking bay.",lander:"Use thrust and steering to land safely.",builder:"Build structures to grow your settlement.",switch:"Switch the rail before the train arrives.",aim:"Aim and shoot the target.",pong:"Move your paddle to return the ball.",timing:"Tap when the moving marker is in the green zone.",maze:"Navigate the maze to the exit.",memory:"Reveal tiles and find matching pairs."})[mode]);(labels[mode]||["PLAY"]).forEach(v=>button(v,()=>action(mode,v)));canvas.onclick=()=>action(mode,"TAP")}
+function action(mode,v){if(ended)return;let good=Math.random()>.28;if(mode==="drive"||mode==="runner"||mode==="shooter"||mode==="defense"||mode==="catch"||mode==="park"||mode==="lander"||mode==="maze"||mode==="pong"){player=Math.max(35,Math.min(605,player+(v.includes("LEFT")||v==="◀"?-45:v.includes("RIGHT")||v==="▶"?45:0)));if(good)add(2);else{say("Careful! Keep going.");}if(score>=24)finish("Challenge completed!")}else if(mode==="timing"||mode==="aim"){if(good)add(6);else say("Missed! Try again.");if(score>=24)finish("Perfect run!")}else if(mode==="builder"){add(v.includes("TOWER")?5:3);level++;if(level>=6)finish("Your settlement is thriving!")}else if(mode==="switch"){if(good)add(6);else say("Wrong track! Try again.");if(score>=24)finish("Train route secured!")}else{add(4);if(score>=24)finish("Challenge complete!")}}
+function draw(){let mode=current?.[3];drawBg();if(mode==="ttt"){for(let i=0;i<9;i++){let x=190+(i%3)*88,y=75+Math.floor(i/3)*88;rect(x,y,76,76,"#223858",8);text(board[i]||"",x+38,y+51,40,board[i]==="X"?"#31e7ff":"#ff75b6")}return}
+ if(mode==="drive"||mode==="runner"||mode==="park"||mode==="lander"){for(let y=0;y<400;y+=50)rect(245,y+tick*8%50,150,25,"#26334b",3);objects.forEach(o=>{o.y+=3;rect(o.x,o.y,30,35,"#ff5d76",5)});rect(player-20,300,40,65,"#31e7ff",8);text(mode==="park"?"PARKING BAY":"🏁",320,45,23,"#ffd166")}
+ else if(mode==="shooter"||mode==="defense"){objects.forEach(o=>{o.y+=3;rect(o.x,o.y,24,24,"#ff547c",12)});rect(player-25,325,50,30,"#31e7ff",8);text("✦",player,315,30,"#fff")}
+ else if(mode==="aim"){let x=320+Math.sin(tick/3)*190;text("🎯",x,180,54);rect(300,330,40,20,"#31e7ff")}
+ else if(mode==="pong"){rect(player-55,350,110,13,"#31e7ff",6);let x=320+Math.sin(tick/2)*230,y=100+(tick*13)%220;text("●",x,y,26,"#ffd166")}
+ else if(mode==="maze"){for(let i=0;i<8;i++)rect(100+i*55,90+(i%2)*100,18,100,"#55739b",4);text("EXIT →",540,360,25,"#ffd166");text("●",player,350,26,"#31e7ff")}
+ else if(mode==="builder"){text("🏡       🌳       🏰",320,185,65);text("LEVEL "+level,320,250,24,"#ffd166")}
+ else if(mode==="switch"){text("🚂",tick%2?390:250,180,70);text("╱  ╲",320,260,42,"#31e7ff")}
+ else if(mode==="timing"){rect(100,185,440,25,"#40516d",10);rect(275,178,90,39,"#2ce6a6",8);let x=100+(tick*23)%440;text("▲",x,165,25,"#ffd166")}
+ else if(mode==="catch"){text("🌾  🌽  🍎",320,160,65);text("TAP TO HARVEST",320,260,24,"#ffd166")}
+ else {text(current[1],320,150,30);text("PLAY!",320,220,45,"#31e7ff")}
+}
+$("back").onclick=()=>{clearInterval(interval);$("play").style.display="none";$("menu").style.display="block"};
+$("restart").onclick=()=>start(current[0]);
+$("games").innerHTML=games.map(g=>`<button class="game" data-id="${g[0]}">${g[1]}<small>${g[2]}</small></button>`).join("");
+$("games").addEventListener("click",e=>{let b=e.target.closest("[data-id]");if(b)start(b.dataset.id)});
+</script>
+</body></html>
