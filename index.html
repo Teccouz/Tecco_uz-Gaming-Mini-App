@@ -35,79 +35,150 @@ h2{margin:0;font-size:19px}@media(max-width:600px){main{padding:8px}.panel{paddi
 </div></section>
 </main>
 <script>
-const tg=window.Telegram?.WebApp; if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#101d38');tg.setBackgroundColor('#080e20')}catch(e){}}
+const tg=window.Telegram?.WebApp;
+if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#101d38');tg.setBackgroundColor('#080e20')}catch(e){}}
 const G=[
-['number','🔢','Number Guess','Find the hidden number'],['rps','✊','Rock Paper Scissors','Choose your move'],['dice','🎲','Dice Duel','Roll higher than CPU'],['coin','🪙','Coin Flip','Call heads or tails'],['quiz','🧠','Quiz Battle','Answer the question'],['word','🔤','Word Scramble','Unscramble the word'],['math','➗','Math Sprint','Solve quick sums'],['slots','🎰','Lucky Slots','Match three symbols'],['ttt','❎','Tic-Tac-Toe','Beat the computer'],['racer','🏎️','Mini Racing','Drive and dodge traffic'],['drift','🚗','Drift Challenge','Drive through glowing gates'],['traffic','🚦','Traffic Dodger','Avoid busy traffic'],['parking','🅿️','Parking Master','Park inside the bay'],['rocket','🚀','Rocket Landing','Land on the platform'],['space','👾','Space Defender','Fly and shoot aliens'],['alien','🛸','Alien Invasion','Protect your base'],['dungeon','🗡️','Dungeon Quest','Explore and defeat monsters'],['treasure','💎','Treasure Hunter','Collect gems'],['tower','🏰','Tower Defense','Protect your tower'],['kingdom','👑','Kingdom Builder','Collect resources'],['city','🏙️','City Builder','Collect building supplies'],['farm','🌾','Farm Manager','Collect farm goods'],['train','🚂','Train Tycoon','Drive and collect cargo'],['basket','🏀','Basketball','Aim and shoot hoops'],['penalty','⚽','Penalty Shootout','Score past the keeper'],['pingpong','🏓','Ping Pong','Return the ball'],['fishing','🎣','Fishing Master','Catch the fish'],['obstacle','🏃','Obstacle Race','Jump over obstacles'],['archery','🏹','Archery Challenge','Hit the target'],['memory','🧩','Memory Match','Remember and match pairs'],['maze','🌀','Maze Escape','Find your way out'],['color','🎨','Color Match','Choose the correct color'],['code','🔐','Code Breaker','Crack the secret code'],['capitals','🌍','World Capitals','Answer geography'],['snake','🐍','Snake Quiz','Grow your snake']];
+['number','🔢','Number Guess','Find the hidden number'],['rps','✊','Rock Paper Scissors','Choose your move'],['dice','🎲','Dice Duel','Roll higher than CPU'],['coin','🪙','Coin Flip','Call heads or tails'],['quiz','🧠','Quiz Battle','Answer questions'],['word','🔤','Word Scramble','Unscramble the word'],['math','➗','Math Sprint','Solve sums'],['slots','🎰','Lucky Slots','Match three symbols'],['ttt','❎','Tic-Tac-Toe','Beat the computer'],['racer','🏎️','Mini Racing','Dodge traffic'],['drift','🚗','Drift Challenge','Drive through gates'],['traffic','🚦','Traffic Dodger','Avoid traffic'],['parking','🅿️','Parking Master','Park in the bay'],['rocket','🚀','Rocket Landing','Land safely'],['space','👾','Space Defender','Shoot incoming aliens'],['alien','🛸','Alien Invasion','Protect your base'],['dungeon','🗡️','Dungeon Quest','Defeat monsters'],['treasure','💎','Treasure Hunter','Collect gems'],['tower','🏰','Tower Defense','Defend your base'],['kingdom','👑','Kingdom Builder','Gather resources'],['city','🏙️','City Builder','Build your city'],['farm','🌾','Farm Manager','Harvest crops'],['train','🚂','Train Tycoon','Collect cargo'],['basket','🏀','Basketball','Score baskets'],['penalty','⚽','Penalty Shootout','Beat the keeper'],['pingpong','🏓','Ping Pong','Return the ball'],['fishing','🎣','Fishing Master','Catch fish'],['obstacle','🏃','Obstacle Race','Jump obstacles'],['archery','🏹','Archery Challenge','Hit the target'],['memory','🧩','Memory Match','Match all pairs'],['maze','🌀','Maze Escape','Find the exit'],['color','🎨','Color Match','Pick the matching color'],['code','🔐','Code Breaker','Crack the code'],['capitals','🌍','World Capitals','Name the capital'],['snake','🐍','Snake','Eat food and grow']];
 const $=id=>document.getElementById(id), canvas=$('game'),ctx=canvas.getContext('2d'),W=900,H=520;
-const grid=$('games');G.forEach(g=>{let d=document.createElement('div');d.className='card';d.innerHTML=`<div style="font-size:27px">${g[1]}</div><strong>${g[2]}</strong><small>${g[3]}</small>`;d.onclick=()=>openGame(g[0]);grid.appendChild(d)});
-let mode='racer',running=false,paused=false,raf=0,last=0,time=0,score=0,player={},items=[],keys={},target=0,round=0,maze=[],snake=[],food={},memory=[],flipped=[],quizIndex=0,answerButtons=[],gameOver=false;
-const carModes=['racer','drift','traffic','parking','train'],spaceModes=['space','alien'],collectModes=['treasure','kingdom','city','farm','tower','fishing'],quizModes=['number','rps','dice','coin','quiz','word','math','slots','ttt','memory','color','code','capitals'];
-function openGame(m){mode=m;$('title').textContent=G.find(g=>g[0]===m)[2];$('home').classList.remove('on');$('play').classList.add('on');$('help').textContent=helpText(m);startGame()}
-function goHome(){running=false;cancelAnimationFrame(raf);$('play').classList.remove('on');$('home').classList.add('on')}
-function helpText(m){if(carModes.includes(m))return 'Drive: ← → or A/D. Avoid traffic and collect points.';if(spaceModes.includes(m))return 'Move: arrows / WASD. Shoot: SPACE or ACTION.';if(m==='snake'||m==='maze')return 'Move with arrow keys or WASD. Find food / exit.';if(['rocket','obstacle'].includes(m))return 'Move left/right. Use UP or ACTION to control your jump/landing.';return 'Use arrow keys / WASD and ACTION. On phone use the buttons.'}
-function startGame(){cancelAnimationFrame(raf);running=true;paused=false;gameOver=false;time=score=round=0;items=[];keys={};player={x:450,y:420,w:44,h:58,speed:5,dir:1};target=1+Math.floor(Math.random()*50);quizIndex=0;flipped=[];memory=Array.from({length:8},(_,i)=>i%4).sort(()=>Math.random()-.5);snake=Array.from({length:5},(_,i)=>({x:15-i,y:12}));food={x:28,y:12};if(mode==='maze')makeMaze();if(mode==='ttt')board=Array(9).fill('');$('msg').textContent=mode==='number'?'Guess a number from 1 to 50!':'GO!';hud();draw();last=performance.now();raf=requestAnimationFrame(loop)}
-function pauseGame(){if(!running)return;paused=!paused;$('msg').textContent=paused?'PAUSED':'GO!';if(!paused){last=performance.now();raf=requestAnimationFrame(loop)}}
+const grid=$('games');
+G.forEach(g=>{const d=document.createElement('div');d.className='card';d.innerHTML=`<div style="font-size:27px">${g[1]}</div><strong>${g[2]}</strong><small>${g[3]}</small>`;d.onclick=()=>openGame(g[0]);grid.appendChild(d)});
+let mode='racer',running=false,paused=false,raf=0,last=0,t=0,score=0,player={},items=[],keys={},round=0,answer='',choices=[],buttons=[],state={},board=[],snake=[],food={},maze=[],memory=[],revealed=[],matched=[],bestKey='';
+const carModes=['racer','drift','traffic','parking','train'];
+const quizModes=['number','rps','dice','coin','quiz','word','math','slots','ttt','memory','color','code','capitals'];
+const rnd=n=>Math.floor(Math.random()*n), pick=a=>a[rnd(a.length)], clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function best(){return +(localStorage.getItem('tecco_arcade_'+mode)||0)}
 function hud(){$('score').textContent=Math.floor(score);$('best').textContent=best()}
-function endGame(message){running=false;gameOver=true;if(score>best())localStorage.setItem('tecco_arcade_'+mode,Math.floor(score));hud();$('msg').textContent=message+' · Score '+Math.floor(score)+' · Press START to retry.'}
-const left=()=>keys.left||keys.a||keys.arrowleft,right=()=>keys.right||keys.d||keys.arrowright,up=()=>keys.up||keys.w||keys.arrowup,down=()=>keys.down||keys.s||keys.arrowdown;
-function loop(now){if(!running||paused)return;let dt=Math.min((now-last)/16.67,2);last=now;time+=dt;update(dt);draw();hud();if(running)raf=requestAnimationFrame(loop)}
+function say(s){$('msg').textContent=s}
+function openGame(m){mode=m;$('title').textContent=G.find(g=>g[0]===m)[2];$('home').classList.remove('on');$('play').classList.add('on');$('help').textContent=helpText(m);startGame()}
+function goHome(){running=false;cancelAnimationFrame(raf);$('play').classList.remove('on');$('home').classList.add('on');if(tg?.BackButton)tg.BackButton.hide()}
+function helpText(m){if(carModes.includes(m))return 'Drive with ← → / A D. Phone: use ◀ ▶. Avoid hazards and collect points.';if(['space','alien'].includes(m))return 'Move with arrows / WASD. Press SPACE or ACTION to fire.';if(m==='snake'||m==='maze')return 'Use arrow keys / WASD or the on-screen arrows.';if(['number','code','word'].includes(m))return 'Type your answer on the keyboard and press ENTER.';return 'Use the on-screen controls, click the canvas, or press ACTION.'}
+function startGame(){
+ cancelAnimationFrame(raf);running=true;paused=false;t=0;score=0;round=0;items=[];keys={};answer='';choices=[];buttons=[];revealed=[];matched=[];state={};player={x:450,y:420,w:42,h:54,speed:5,vx:0,vy:0};
+ if(mode==='number'){state.secret=1+rnd(50);say('Guess a number from 1 to 50. Type it and press ENTER.')}
+ else if(mode==='code'){state.secret=String(1000+rnd(9000));say('Crack the 4-digit code. Type digits and press ENTER.')}
+ else if(mode==='word'){state.word=pick(['ROCKET','PLANET','GALAXY','COMET','NEBULA','SATURN']);state.scramble=state.word.split('').sort(()=>Math.random()-.5).join('');say('Unscramble: '+state.scramble+' — type answer, ENTER.')}
+ else if(mode==='math'){newMath()}
+ else if(mode==='quiz'||mode==='capitals'){newQuestion()}
+ else if(mode==='rps'){say('Choose ROCK, PAPER or SCISSORS on the screen.')}
+ else if(mode==='dice'||mode==='coin'||mode==='slots'){say('Tap the canvas or ACTION to play a round.')}
+ else if(mode==='ttt'){board=Array(9).fill('');say('Tap a square. Get three Xs in a row.')}
+ else if(mode==='memory'){memory=['⭐','🍀','💎','🚀','⭐','🍀','💎','🚀'].sort(()=>Math.random()-.5);say('Find all four matching pairs. Tap two cards.')}
+ else if(mode==='color'){newColor()}
+ else if(mode==='maze'){makeMaze();say('Find the green exit at the bottom-right.')}
+ else if(mode==='snake'){snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];food={x:25,y:10};say('Eat the yellow food. Avoid walls and yourself.')}
+ else if(mode==='parking'){say('Steer the car into the yellow parking bay and stop there.')}
+ else if(mode==='rocket'){say('Control horizontal drift and thrust. Land gently on the platform.')}
+ else if(mode==='tower'){state.base=5;say('Protect your base! ACTION places a tower where you aim.')}
+ else if(mode==='basket'||mode==='penalty'||mode==='archery'){say('Move left/right to aim, then ACTION to shoot.')}
+ else if(mode==='pingpong'){say('Move the paddle with UP/DOWN. Return the ball!')}
+ else if(mode==='fishing'){say('Move the hook left/right. Press ACTION when a fish is close.')}
+ else if(mode==='dungeon'){state.hp=5;say('Move and press ACTION near monsters to defeat them.')}
+ else if(mode==='kingdom'||mode==='city'||mode==='farm'){say('Move around and press ACTION to gather/build. Reach 100 points!')}
+ else if(mode==='train'){say('Switch lanes with LEFT/RIGHT and collect cargo.')}
+ else say('GO! Use the controls and ACTION. Reach 100 points!');
+ if(mode==='pingpong')state.ball={x:450,y:260,vx:5,vy:3};if(mode==='ttt'){} hud();draw();last=performance.now();raf=requestAnimationFrame(loop);
+}
+function newMath(){state.a=2+rnd(19);state.b=2+rnd(19);state.answer=state.a+state.b;say(`${state.a} + ${state.b} = ? Type answer and press ENTER.`)}
+const questions={
+ quiz:[['Which planet is called the Red Planet?',['Mars','Venus','Jupiter'],'Mars'],['Which is the largest ocean?',['Atlantic','Pacific','Indian'],'Pacific'],['How many sides has a hexagon?',['5','6','8'],'6'],['Which star is closest to Earth?',['Sirius','The Sun','Polaris'],'The Sun']],
+ capitals:[['Capital of Uzbekistan?',['Samarkand','Tashkent','Bukhara'],'Tashkent'],['Capital of Japan?',['Seoul','Tokyo','Beijing'],'Tokyo'],['Capital of France?',['Rome','Paris','Madrid'],'Paris'],['Capital of Egypt?',['Cairo','Lagos','Rabat'],'Cairo']]
+};
+function newQuestion(){let q=pick(questions[mode]);state.q=q;choices=q[1];say(q[0]+' — choose an answer.')}
+function newColor(){state.color=pick(['RED','BLUE','GREEN','YELLOW']);state.options=[state.color,...['RED','BLUE','GREEN','YELLOW'].filter(x=>x!==state.color).sort(()=>Math.random()-.5)].sort(()=>Math.random()-.5);say('Tap the color named: '+state.color)}
+function endGame(msg){running=false;if(score>best())localStorage.setItem('tecco_arcade_'+mode,Math.floor(score));hud();say(msg+' · Score '+Math.floor(score)+' · Press START to retry.')}
+const L=()=>keys.left||keys.a||keys.arrowleft,R=()=>keys.right||keys.d||keys.arrowright,U=()=>keys.up||keys.w||keys.arrowup,D=()=>keys.down||keys.s||keys.arrowdown;
+function loop(now){if(!running||paused)return;let dt=Math.min((now-last)/16.67,2);last=now;t+=dt;update(dt);draw();hud();if(running)raf=requestAnimationFrame(loop)}
+function spawn(kind='hazard'){items.push({x:70+rnd(760),y:-35,w:kind==='hazard'?48:28,h:kind==='hazard'?58:28,kind,s:2+rnd(3)})}
 function update(dt){
- if(quizModes.includes(mode)||mode==='maze'||mode==='snake'||mode==='pingpong'||mode==='basket'||mode==='penalty'||mode==='archery'||mode==='memory'||mode==='color'||mode==='code'||mode==='capitals')return;
- let speed=player.speed*dt;
- player.x=Math.max(35,Math.min(865,player.x+(right()-left())*speed));player.y=Math.max(45,Math.min(475,player.y+(down()-up())*speed));
- let spawnEvery=carModes.includes(mode)?38:spaceModes.includes(mode)?30:28;
- if(time%spawnEvery<dt){let kind=carModes.includes(mode)?'hazard':spaceModes.includes(mode)?'enemy':'gem';items.push({x:45+Math.random()*810,y:-30,w:carModes.includes(mode)?48:30,h:carModes.includes(mode)?65:30,kind,s:2+Math.random()*2})}
- for(let o of items){o.y+=o.s*dt;if(overlap(player,o)){if(o.kind==='hazard'){endGame('CRASH!');return}if(o.kind==='gem'){score+=10;o.dead=true}if(o.kind==='enemy'&&keys.action){score+=15;o.dead=true}}}
- items=items.filter(o=>!o.dead&&o.y<H+50);
- if(carModes.includes(mode))score+=dt*.12;
- if(collectModes.includes(mode))score+=dt*.03;
- if(mode==='parking'&&Math.abs(player.x-450)<48&&Math.abs(player.y-250)<40){score+=dt*.6;$('msg').textContent='NICE PARKING! Stay in the bay.'}
- if(mode==='rocket'&&player.y>455){endGame(Math.abs(player.x-450)<70?'SAFE LANDING!':'MISSED THE PLATFORM!')}
- if(mode==='obstacle'&&time>0&&Math.floor(time/80)>round){round++;items.push({x:player.x+(Math.random()-.5)*200,y:470,w:55,h:40,kind:'hazard',s:0})}
+ if(quizModes.includes(mode)||mode==='maze')return;
+ if(mode==='snake'){if(t%8<dt)snakeStep();return}
+ if(mode==='pingpong'){player.y=clamp(player.y+(D()-U())*7*dt,65,455);state.ball.x+=state.ball.vx*dt;state.ball.y+=state.ball.vy*dt;if(state.ball.y<20||state.ball.y>500)state.ball.vy*=-1;if(state.ball.x<90&&Math.abs(state.ball.y-player.y)<65){state.ball.vx=Math.abs(state.ball.vx);score+=1}if(state.ball.x>880){endGame('MISSED!');}return}
+ if(mode==='rocket'){player.vy+=(U()?-0.08:0.13)*dt;player.vy=clamp(player.vy,-3,5);player.x=clamp(player.x+(R()-L())*3*dt,25,875);player.y+=player.vy*dt;if(player.y>455){if(Math.abs(player.x-450)<65&&player.vy<3)endGame('SAFE LANDING!');else endGame('HARD LANDING!')}return}
+ if(mode==='fishing'){player.x=clamp(player.x+(R()-L())*5*dt,60,840);if(t%65<dt)spawn('fish');items.forEach(o=>o.y+=o.s*dt);items=items.filter(o=>o.y<510);return}
+ if(mode==='basket'||mode==='penalty'||mode==='archery'){player.x=clamp(player.x+(R()-L())*5*dt,80,820);return}
+ if(mode==='dungeon'){player.x=clamp(player.x+(R()-L())*4*dt,40,860);player.y=clamp(player.y+(D()-U())*4*dt,70,470);if(t%65<dt)spawn('monster');items.forEach(o=>o.y+=o.s*dt);items=items.filter(o=>o.y<510);return}
+ if(mode==='kingdom'||mode==='city'||mode==='farm'||mode==='treasure'||mode==='tower'){if(t%42<dt)spawn('gem');player.x=clamp(player.x+(R()-L())*4*dt,30,870);player.y=clamp(player.y+(D()-U())*4*dt,60,480);items.forEach(o=>o.y+=o.s*dt);for(const o of items)if(dist(player,o)<45){score+=10;o.dead=true}items=items.filter(o=>!o.dead&&o.y<510);return}
+ if(mode==='obstacle'){player.x=clamp(player.x+(R()-L())*5*dt,40,860);if(t%42<dt)spawn('hazard');items.forEach(o=>o.y+=o.s*dt);for(const o of items)if(hit(player,o)&&player.y>o.y-20){if(player.jumping){score+=2;o.dead=true}else endGame('HIT AN OBSTACLE!')}items=items.filter(o=>!o.dead&&o.y<530);return}
+ if(carModes.includes(mode)){player.x=clamp(player.x+(R()-L())*player.speed*dt,205,695);if(t%34<dt)spawn(mode==='drift'?'gate':'hazard');items.forEach(o=>o.y+=o.s*dt);for(const o of items){if(hit(player,o)){if(o.kind==='hazard')endGame('CRASH!');else if(o.kind==='gate'){score+=15;o.dead=true}else{score+=10;o.dead=true}}}items=items.filter(o=>!o.dead&&o.y<560);if(mode==='parking'&&Math.abs(player.x-450)<38&&Math.abs(player.y-260)<45){score+=dt*.4;say('PARKED! Keep the car inside the bay.')}else if(mode==='parking')score+=dt*.02;else score+=dt*.08;return}
+ if(mode==='space'||mode==='alien'){player.x=clamp(player.x+(R()-L())*5*dt,30,870);if(t%28<dt)spawn('enemy');for(const o of items){if(o.kind==='bullet')o.y-=o.s*dt;else o.y+=o.s*dt}for(const b of items.filter(o=>o.kind==='bullet')){let e=items.find(o=>o.kind==='enemy'&&!o.dead&&Math.abs(o.x-b.x)<30&&Math.abs(o.y-b.y)<35);if(e){e.dead=true;b.dead=true;score+=10}}for(const o of items)if(o.kind==='enemy'&&!o.dead&&hit(player,o))endGame('ALIEN HIT!');items=items.filter(o=>!o.dead&&o.y<530&&o.y>-30);return}
+ if(mode==='train'){player.x=clamp(player.x+(R()-L())*8*dt,300,600);if(t%30<dt)spawn('cargo');items.forEach(o=>o.y+=o.s*dt);for(const o of items)if(hit(player,o)){score+=10;o.dead=true}items=items.filter(o=>!o.dead&&o.y<540)}
 }
-function overlap(a,b){return a.x-a.w/2<b.x+b.w/2&&a.x+a.w/2>b.x-b.w/2&&a.y-a.h/2<b.y+b.h/2&&a.y+a.h/2>b.y-b.h/2}
-function makeMaze(){maze=Array.from({length:13},()=>Array(22).fill(1));let st=[[1,1]];maze[1][1]=0;while(st.length){let [cx,cy]=st[st.length-1],dirs=[[2,0],[-2,0],[0,2],[0,-2]].sort(()=>Math.random()-.5),ok=false;for(let [dx,dy] of dirs){let nx=cx+dx,ny=cy+dy;if(nx>0&&nx<21&&ny>0&&ny<11&&maze[ny][nx]){maze[cy+dy/2][cx+dx/2]=0;maze[ny][nx]=0;st.push([nx,ny]);ok=true;break}}if(!ok)st.pop()}maze[11][20]=0;player.gx=1;player.gy=1}
-function mazeMove(){if(time%7>1)return;let dx=(right()?1:0)-(left()?1:0),dy=(down()?1:0)-(up()?1:0);if(dx||dy){let nx=player.gx+dx,ny=player.gy+dy;if(maze[ny]?.[nx]===0){player.gx=nx;player.gy=ny;score++}}if(player.gx===20&&player.gy===11)endGame('MAZE ESCAPED!')}
-function draw(){let grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,'#0b1932');grad.addColorStop(1,'#10284a');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
- if(carModes.includes(mode)){ctx.fillStyle='#344b68';ctx.fillRect(180,0,540,H);ctx.fillStyle='#e8f4ff';for(let y=-50+(time*4)%80;y<H;y+=80)ctx.fillRect(447,y,6,40);if(mode==='parking'){ctx.strokeStyle='#ffd166';ctx.lineWidth=5;ctx.strokeRect(385,205,130,110);label('PARK HERE',450,195,18,'#ffd166')}items.forEach(o=>drawCar(o));drawCar({...player,color:'#16dcff',you:true})}
- else if(mode==='snake'){drawGrid();rect(food.x*20,food.y*20,17,17,'#ffd166');snake.forEach((s,i)=>rect(s.x*20,s.y*20,18,18,i?'#18bfa5':'#62ffcb'));label('SNAKE',450,35,20)}
- else if(mode==='maze'){for(let y=0;y<13;y++)for(let xx=0;xx<22;xx++)if(maze[y][xx])rect(xx*40,y*40,39,39,'#263e62');rect(800,440,38,38,'#20d8a4');person(player.gx*40+20,player.gy*40+20,'🧑');label('FIND THE GREEN EXIT',450,25,18)}
- else if(quizModes.includes(mode)){drawQuiz()}
- else if(spaceModes.includes(mode)){stars();items.forEach(o=>person(o.x,o.y,'👾'));person(player.x,player.y,'🚀');label('SPACE DEFENCE',450,40,22);if(player.bullets)player.bullets.forEach(b=>rect(b.x,b.y,7,18,'#66f7ff'))}
- else if(['basket','penalty','archery','pingpong'].includes(mode)){drawSports()}
- else{stars();items.forEach(o=>{if(o.kind==='gem')person(o.x,o.y,mode==='farm'?'🌽':'💎');else person(o.x,o.y,'👾')});let avatar={dungeon:'🧙',treasure:'🧑‍🚀',tower:'🏰',kingdom:'🤴',city:'👷',farm:'🧑‍🌾',train:'🚂',fishing:'🎣',obstacle:'🏃',rocket:'🚀'}[mode]||'🧑';person(player.x,player.y,avatar);label(G.find(g=>g[0]===mode)[2].toUpperCase(),450,40,22)}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function hit(a,b){return Math.abs(a.x-b.x)<(a.w+b.w)/2&&Math.abs(a.y-b.y)<(a.h+b.h)/2}
+function action(){
+ if(!running)return;
+ if(['number','code','word','math'].includes(mode)){submitAnswer();return}
+ if(mode==='rps'){chooseRps('rock');return}
+ if(mode==='dice'){let a=1+rnd(6),b=1+rnd(6);score+=a>b?10:a===b?2:0;say(`You rolled ${a}; CPU rolled ${b}. ${a>b?'You win!':a===b?'Draw!':'CPU wins.'}`)}
+ else if(mode==='coin'){let v=pick(['HEADS','TAILS']);score+=v==='HEADS'?5:0;say('Coin: '+v+' (ACTION calls HEADS; tap right half for TAILS)')}
+ else if(mode==='slots'){let a=[pick(['🍒','⭐','💎','🍀']),pick(['🍒','⭐','💎','🍀']),pick(['🍒','⭐','💎','🍀'])];score+=a.every(x=>x===a[0])?30:a[0]===a[1]||a[1]===a[2]?5:0;say(a.join('  '))}
+ else if(mode==='space'||mode==='alien'){items.push({x:player.x,y:player.y-35,w:12,h:24,kind:'bullet',s:8});score+=1}
+ else if(mode==='dungeon'){let i=items.findIndex(o=>dist(player,o)<100);if(i>=0){items.splice(i,1);score+=15;say('Monster defeated!')}else say('Move closer to a monster first.')}
+ else if(mode==='tower'){items.push({x:player.x,y:player.y,w:35,h:35,kind:'tower'});score+=3;say('Tower placed!')}
+ else if(mode==='kingdom'||mode==='city'||mode==='farm'){score+=5;say(mode==='farm'?'Harvested crops! +5':mode==='city'?'Built city supplies! +5':'Gathered kingdom resources! +5')}
+ else if(mode==='fishing'){let i=items.findIndex(o=>Math.abs(o.x-player.x)<65&&Math.abs(o.y-player.y)<100);if(i>=0){items.splice(i,1);score+=10;say('Fish caught! +10')}else say('No fish on the hook yet!')}
+ else if(mode==='basket'||mode==='penalty'||mode==='archery'){let good=Math.abs(player.x-450)<100+(rnd(40));score+=good?10:0;say(good?'SCORE! +10':'MISSED! Adjust your aim.')}
+ else if(mode==='obstacle'){player.jumping=true;player.y=300;setTimeout(()=>{player.y=420;player.jumping=false},650)}
+ else if(mode==='pingpong'){state.ball.vx=Math.abs(state.ball.vx||5);say('Keep the paddle lined up with the ball!')}
+ else {score+=1;say('Keep playing!')}
+ if(score>=100&&['kingdom','city','farm','treasure','tower','train','basket','penalty','archery','fishing'].includes(mode))endGame('MISSION COMPLETE!');hud();draw()
 }
-function drawGrid(){ctx.strokeStyle='#254367';for(let i=0;i<46;i++){ctx.beginPath();ctx.moveTo(i*20,0);ctx.lineTo(i*20,H);ctx.stroke()}for(let i=0;i<27;i++){ctx.beginPath();ctx.moveTo(0,i*20);ctx.lineTo(W,i*20);ctx.stroke()}}
-function stars(){for(let i=0;i<55;i++){ctx.fillStyle='#8abaff';ctx.fillRect((i*137)%W,(i*83+time*1.4)%H,3,3)}}
-function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x,y,w,h,6);ctx.fill()}
+function submitAnswer(){let a=answer.trim().toUpperCase();if(!a){say('Type your answer first.');return}
+ if(mode==='number'){let n=+a;if(n===state.secret){score+=20;state.secret=1+rnd(50);say('CORRECT! New number generated.')}else say(n<state.secret?'Too low — try higher.':'Too high — try lower.')}
+ if(mode==='code'){if(a===state.secret){score+=30;state.secret=String(1000+rnd(9000));say('CODE CRACKED! New code generated.')}else{let exact=[...a].filter((c,i)=>state.secret[i]===c).length;say(`Not quite. ${exact} digit(s) are in the correct position.`)}}
+ if(mode==='word'){if(a===state.word){score+=15;state.word=pick(['ROCKET','PLANET','GALAXY','COMET','NEBULA','SATURN']);state.scramble=state.word.split('').sort(()=>Math.random()-.5).join('');say('Correct! Next scramble: '+state.scramble)}else say('Not quite. Try again: '+state.scramble)}
+ if(mode==='math'){if(+a===state.answer){score+=10;newMath()}else say('Not correct — try again. '+state.a+' + '+state.b+' = ?')}
+ answer='';hud();draw()
+}
+function chooseRps(v){let cpu=pick(['rock','paper','scissors']),win={rock:'scissors',paper:'rock',scissors:'paper'};let result=v===cpu?'Draw':win[v]===cpu?'You win!':'CPU wins';if(win[v]===cpu)score+=10;say(`You: ${v.toUpperCase()} · CPU: ${cpu.toUpperCase()} · ${result}`);hud()}
+function makeMaze(){maze=Array.from({length:13},()=>Array(22).fill(1));let st=[[1,1]];maze[1][1]=0;while(st.length){let [x,y]=st[st.length-1],ds=[[2,0],[-2,0],[0,2],[0,-2]].sort(()=>Math.random()-.5),ok=false;for(let [dx,dy] of ds){let nx=x+dx,ny=y+dy;if(nx>0&&nx<21&&ny>0&&ny<11&&maze[ny][nx]){maze[y+dy/2][x+dx/2]=0;maze[ny][nx]=0;st.push([nx,ny]);ok=true;break}}if(!ok)st.pop()}maze[11][20]=0;player.gx=1;player.gy=1}
+function moveMaze(){let dx=(R()?1:0)-(L()?1:0),dy=(D()?1:0)-(U()?1:0);if(dx||dy){let nx=player.gx+dx,ny=player.gy+dy;if(maze[ny]?.[nx]===0){player.gx=nx;player.gy=ny;score++}}if(player.gx===20&&player.gy===11)endGame('MAZE ESCAPED!')}
+function snakeStep(){let d=player.dir||{x:1,y:0};if(L())d={x:-1,y:0};if(R())d={x:1,y:0};if(U())d={x:0,y:-1};if(D())d={x:0,y:1};player.dir=d;let h={x:snake[0].x+d.x,y:snake[0].y+d.y};if(h.x<0||h.x>=45||h.y<0||h.y>=26||snake.some(q=>q.x===h.x&&q.y===h.y)){endGame('SNAKE GAME OVER!');return}snake.unshift(h);if(h.x===food.x&&h.y===food.y){score+=10;food={x:rnd(43),y:rnd(24)}}else snake.pop()}
+function draw(){
+ ctx.fillStyle='#09172e';ctx.fillRect(0,0,W,H);buttons=[];
+ const btn=(x,y,w,h,text,fn)=>{ctx.fillStyle='#29466f';ctx.strokeStyle='#67a5e8';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x,y,w,h,12);ctx.fill();ctx.stroke();label(text,x+w/2,y+h/2+8,22);buttons.push({x,y,w,h,fn})};
+ if(carModes.includes(mode)){ctx.fillStyle='#344b68';ctx.fillRect(180,0,540,H);ctx.strokeStyle='white';ctx.setLineDash([22,22]);ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(450,0);ctx.lineTo(450,H);ctx.stroke();ctx.setLineDash([]);if(mode==='parking'){ctx.strokeStyle='#ffd166';ctx.lineWidth=5;ctx.strokeRect(385,205,130,110);label('PARK HERE',450,190,18,'#ffd166')}items.forEach(o=>drawCar(o));drawCar({...player,color:'#16dcff',you:true})}
+ else if(mode==='snake'){for(let y=0;y<26;y++)for(let x=0;x<45;x++){ctx.strokeStyle='#173456';ctx.strokeRect(x*20,y*20,20,20)}rect(food.x*20,food.y*20,18,18,'#ffd166');snake.forEach((s,i)=>rect(s.x*20,s.y*20,18,18,i?'#18bfa5':'#62ffcb'))}
+ else if(mode==='maze'){for(let y=0;y<13;y++)for(let x=0;x<22;x++)if(maze[y][x])rect(x*40,y*40,40,40,'#29466f');rect(800,440,38,38,'#20d8a4');person(player.gx*40+20,player.gy*40+20,'🧑');label('FIND THE GREEN EXIT',450,25,18)}
+ else if(['rps','dice','coin','slots','number','code','word','math','quiz','capitals','color','memory','ttt'].includes(mode))drawPuzzle();
+ else if(mode==='space'||mode==='alien'){stars();items.filter(o=>o.kind==='enemy').forEach(o=>person(o.x,o.y,'👾'));items.filter(o=>o.kind==='bullet').forEach(o=>rect(o.x,o.y,8,22,'#6cf'));person(player.x,player.y,'🚀');label('SPACE DEFENCE',450,35,22)}
+ else if(mode==='pingpong'){rect(55,player.y-55,18,110,'#39d9ff');rect(state.ball.x,state.ball.y,18,18,'#ffd166');rect(840,200,12,120,'#ff6b8a')}
+ else if(mode==='rocket'){person(player.x,player.y,'🚀');rect(370,475,160,14,'#ffd166');label('LAND ON PLATFORM',450,440,18)}
+ else if(mode==='fishing'){ctx.fillStyle='#12527a';ctx.fillRect(0,260,W,260);person(player.x,100,'🎣');ctx.strokeStyle='#d8e8ff';ctx.beginPath();ctx.moveTo(player.x,120);ctx.lineTo(player.x,300);ctx.stroke();items.forEach(o=>person(o.x,o.y,'🐟'))}
+ else if(['basket','penalty','archery'].includes(mode)){label(mode==='basket'?'🏀 BASKETBALL':mode==='penalty'?'⚽ PENALTY SHOOTOUT':'🏹 ARCHERY',450,60,28);ctx.strokeStyle='#ffd166';ctx.lineWidth=8;ctx.beginPath();ctx.arc(450,210,55,0,Math.PI*2);ctx.stroke();person(player.x,390,mode==='basket'?'🏀':mode==='penalty'?'⚽':'🏹')}
+ else if(mode==='dungeon'){items.forEach(o=>person(o.x,o.y,'👾'));person(player.x,player.y,'🧙');label('HP: '+state.hp,450,35,22)}
+ else {items.forEach(o=>person(o.x,o.y,o.kind==='gem'?'💎':o.kind==='cargo'?'📦':o.kind==='monster'?'👾':'🌟'));let av={treasure:'🧑‍🚀',tower:'🏰',kingdom:'🤴',city:'👷',farm:'🧑‍🌾',train:'🚂',obstacle:'🏃'}[mode]||'🧑';person(player.x,player.y,av);label(G.find(g=>g[0]===mode)[2].toUpperCase(),450,35,22);if(mode==='tower')label('BASE HP: '+state.base,450,75,18)}
+}
+function drawPuzzle(){
+ label(G.find(g=>g[0]===mode)[2].toUpperCase(),450,65,30);
+ if(mode==='rps'){btn(100,210,200,110,'✊ ROCK',()=>chooseRps('rock'));btn(350,210,200,110,'✋ PAPER',()=>chooseRps('paper'));btn(600,210,200,110,'✌ SCISSORS',()=>chooseRps('scissors'))}
+ else if(mode==='dice')btn(330,210,240,100,'🎲 ROLL DICE',action);
+ else if(mode==='coin'){btn(180,210,230,100,'HEADS',()=>coinPick('HEADS'));btn(490,210,230,100,'TAILS',()=>coinPick('TAILS'))}
+ else if(mode==='slots')btn(330,210,240,100,'🎰 SPIN',action);
+ else if(mode==='quiz'||mode==='capitals'){label(state.q?.[0]||'',450,145,22);(choices||[]).forEach((c,i)=>btn(180,185+i*95,540,75,c,()=>{if(c===state.q[2]){score+=10;say('Correct! +10');newQuestion()}else say('Not quite — try another answer.');hud()}))}
+ else if(mode==='color'){label('MATCH THIS COLOR: '+state.color,450,145,25);state.options.forEach((c,i)=>btn(200+(i%2)*260,190+Math.floor(i/2)*120,230,90,c,()=>{if(c===state.color){score+=10;newColor();say('Correct! +10')}else say('Wrong color — try again.');hud()}))}
+ else if(mode==='ttt'){for(let i=0;i<9;i++)btn(300+i%3*102,150+Math.floor(i/3)*102,92,92,board[i]||' ',()=>tttMove(i))}
+ else if(mode==='memory'){for(let i=0;i<8;i++)btn(235+i%4*110,185+Math.floor(i/4)*115,96,100,(revealed.includes(i)||matched.includes(i))?memory[i]:'?',()=>flipCard(i))}
+ else if(mode==='number'||mode==='code'||mode==='word'||mode==='math'){label(mode==='number'?'TYPE A NUMBER 1–50':mode==='code'?'TYPE THE 4-DIGIT CODE':mode==='word'?'SCRAMBLE: '+state.scramble:`${state.a} + ${state.b} = ?`,450,165,24);label(answer||'⌨ '+(mode==='number'?'Your guess':mode==='code'?'Your code':'Your answer'),450,245,30,'#ffd166');btn(335,310,230,80,'ENTER ↵',submitAnswer);label('Keyboard input is enabled',450,430,18,'#9eb7d8')}
+}
+function coinPick(v){let c=pick(['HEADS','TAILS']);if(v===c)score+=10;say(`You chose ${v}. Coin: ${c}. ${v===c?'You win!':'Try again!'}`);hud()}
+function tttMove(i){if(board[i]||!running)return;board[i]='X';if(checkWin('X')){score+=20;say('YOU WIN!');}else{let free=board.map((v,i)=>v?null:i).filter(v=>v!==null);if(free.length){board[pick(free)]='O';if(checkWin('O'))say('CPU WINS!')}if(!free.length)say('DRAW!');}if(board.every(Boolean)){setTimeout(()=>{board=Array(9).fill('');say('New round! Tap a square.')},900)}hud();draw()}
+function checkWin(c){return [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]].some(a=>a.every(i=>board[i]===c))}
+function flipCard(i){if(revealed.includes(i)||matched.includes(i)||revealed.length>=2)return;revealed.push(i);if(revealed.length===2){if(memory[revealed[0]]===memory[revealed[1]]){matched.push(...revealed);score+=10;say('Pair found!')}else say('No match. Remember the cards!');setTimeout(()=>{revealed=[];draw();if(matched.length===8)endGame('ALL PAIRS MATCHED!')},650)}draw();hud()}
+function drawCar(o){let c=o.color||'#ff5574';rect(o.x-o.w/2,o.y-o.h/2,o.w,o.h,c);rect(o.x-o.w/2+7,o.y-o.h/2+12,o.w-14,22,'#a8eaff');ctx.fillStyle='#050b15';[-1,1].forEach(s=>{ctx.fillRect(o.x+s*(o.w/2-2)-4,o.y-22,8,17);ctx.fillRect(o.x+s*(o.w/2-2)-4,o.y+13,8,17)});if(o.you)label('YOU',o.x,o.y+5,12)}
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x,y,w,h,5);ctx.fill()}
+function person(x,y,e){ctx.font='42px "Segoe UI Emoji",Arial';ctx.textAlign='center';ctx.fillText(e,x,y+14);ctx.textAlign='left'}
 function label(s,x,y,size=20,color='white'){ctx.fillStyle=color;ctx.font=`bold ${size}px Arial`;ctx.textAlign='center';ctx.fillText(s,x,y);ctx.textAlign='left'}
-function person(x,y,e){ctx.font='42px "Apple Color Emoji","Segoe UI Emoji",Arial';ctx.textAlign='center';ctx.fillText(e,x,y+14);ctx.textAlign='left'}
-function drawCar(o){let col=o.color||'#ff5574';rect(o.x-o.w/2,o.y-o.h/2,o.w,o.h,col);rect(o.x-o.w/2+7,o.y-o.h/2+12,o.w-14,22,'#a8eaff');ctx.fillStyle='#050b15';[-1,1].forEach(s=>{ctx.fillRect(o.x+s*(o.w/2-2)-4,o.y-22,8,17);ctx.fillRect(o.x+s*(o.w/2-2)-4,o.y+13,8,17)});if(o.you)label('YOU',o.x,o.y+5,12)}
-function drawQuiz(){person(450,340,'🧑');let names={number:'GUESS THE NUMBER',rps:'ROCK · PAPER · SCISSORS',dice:'DICE DUEL',coin:'HEADS OR TAILS',quiz:'QUIZ BATTLE',word:'WORD SCRAMBLE',math:'MATH SPRINT',slots:'LUCKY SLOTS',ttt:'TIC-TAC-TOE',memory:'MEMORY MATCH',color:'COLOR MATCH',code:'CODE BREAKER',capitals:'WORLD CAPITALS'};label(names[mode]||mode,450,100,30);label('Press ACTION to play a round',450,155,20,'#ffd166');if(mode==='ttt'){for(let i=0;i<9;i++){rect(310+i%3*95,210+Math.floor(i/3)*80,85,70,'#28466e');label(board[i]||'',352+i%3*95,257+Math.floor(i/3)*80,35)}}if(mode==='memory'){for(let i=0;i<8;i++){rect(250+i%4*105,210+Math.floor(i/4)*100,90,85,flipped.includes(i)?'#1b9caa':'#29466f');label(flipped.includes(i)?['⭐','🍀','💎','🚀'][memory[i]]:'?',295+i%4*105,265+Math.floor(i/4)*100,30)}}}
-function drawSports(){person(450,400,mode==='basket'?'🏀':mode==='penalty'?'⚽':mode==='archery'?'🏹':'🏓');ctx.strokeStyle='#ffd166';ctx.lineWidth=8;ctx.beginPath();ctx.arc(700,180,55,0,Math.PI*2);ctx.stroke();label('AIM WITH LEFT / RIGHT · ACTION TO SHOOT',450,70,19)}
-function action(){if(!running)return;if(mode==='space'||mode==='alien'){items.push({x:player.x,y:player.y-40,w:8,h:20,kind:'bullet',s:7});score+=1}
-else if(mode==='number'){let n=prompt('Guess a number from 1 to 50');if(n!==null){if(+n===target){score+=20;$('msg').textContent='Correct! New number.';target=1+Math.floor(Math.random()*50)}else $('msg').textContent=+n<target?'Try higher!':'Try lower!'}}
-else if(mode==='rps'){let a=prompt('Type rock, paper or scissors');if(a){let b=['rock','paper','scissors'][Math.floor(Math.random()*3)],win={rock:'scissors',paper:'rock',scissors:'paper'};if(win[a.toLowerCase()]===b)score+=10;$('msg').textContent=`You: ${a} · CPU: ${b}`}}
-else if(mode==='dice'){let a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6);if(a>b)score+=10;$('msg').textContent=`You rolled ${a} · CPU rolled ${b}`;}
-else if(mode==='coin'){let a=prompt('Heads or tails?');let b=Math.random()<.5?'heads':'tails';if(a?.toLowerCase()===b)score+=10;$('msg').textContent='Coin: '+b}
-else if(mode==='math'){let a=2+Math.floor(Math.random()*18),b=2+Math.floor(Math.random()*18);if(+prompt(`${a} + ${b} = ?`)===a+b)score+=10;$('msg').textContent='Next math question ready'}
-else if(mode==='word'){let w=['MARS','ROCKET','PLANET','GALAXY','COMET'];let a=w[Math.floor(Math.random()*w.length)];if(prompt('Unscramble: '+a.split('').sort(()=>Math.random()-.5).join(''))?.toUpperCase()===a)score+=15;$('msg').textContent='Word round finished'}
-else if(mode==='quiz'||mode==='capitals'){let q=mode==='capitals'?['Capital of Uzbekistan?','Tashkent']:['Which planet is called the Red Planet?','Mars'];if(prompt(q[0])?.toLowerCase()===q[1].toLowerCase())score+=10;$('msg').textContent='Answer: '+q[1]}
-else if(mode==='slots'){let a=Array.from({length:3},()=>['🍒','⭐','💎','🍀'][Math.floor(Math.random()*4)]);if(a.every(v=>v===a[0]))score+=30;$('msg').textContent=a.join('  ')}
-else if(mode==='code'){if(prompt('Enter the secret code: 1234')==='1234')score+=30;$('msg').textContent='Code attempt finished'}
-else if(mode==='color'){if(prompt('Type the color BLUE')?.toUpperCase()==='BLUE')score+=10;$('msg').textContent='Color round finished'}
-else if(mode==='ttt'){let i=+(prompt('Choose a square 1–9')||0)-1;if(i>=0&&i<9&&!board[i]){board[i]='X';let e=board.findIndex(v=>!v);if(e>=0)board[e]='O';score+=2;$('msg').textContent='Your turn complete'}}
-else if(mode==='memory'){let i=+(prompt('Flip a card 1–8')||0)-1;if(i>=0&&i<8){flipped.push(i);if(flipped.length>2)flipped=[];else score+=1;$('msg').textContent='Cards revealed. Try to remember the pairs.'}}
-else if(['basket','penalty','archery','pingpong'].includes(mode)){let hit=Math.random()>.42;if(hit)score+=10;$('msg').textContent=hit?'NICE SHOT! +10':'Missed! Try again.'}
-else{score+=5;$('msg').textContent='Action! +5 points'}
-hud();draw()}
-function snakeStep(){let d=player.dir||{x:1,y:0};if(left())d={x:-1,y:0};if(right())d={x:1,y:0};if(up())d={x:0,y:-1};if(down())d={x:0,y:1};player.dir=d;let h={x:snake[0].x+d.x,y:snake[0].y+d.y};if(h.x<0||h.x>44||h.y<0||h.y>25||snake.some(q=>q.x===h.x&&q.y===h.y)){endGame('SNAKE CRASH!');return}snake.unshift(h);if(h.x===food.x&&h.y===food.y){score+=10;food={x:2+Math.floor(Math.random()*40),y:2+Math.floor(Math.random()*21)}}else snake.pop()}
-function specialUpdate(){if(mode==='maze')mazeMove();if(mode==='snake'&&time%8<1)snakeStep();if(spaceModes.includes(mode)){items=items.filter(o=>{if(o.kind==='bullet'){o.y-=o.s;let hit=items.find(e=>e.kind==='enemy'&&Math.abs(e.x-o.x)<25&&Math.abs(e.y-o.y)<30);if(hit){hit.dead=true;score+=10;return false}return o.y>0}return !o.dead})}}
-const oldUpdate=update;update=function(dt){oldUpdate(dt);specialUpdate()};
-window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys[k]=true;if(k.startsWith('arrow')||k===' ')e.preventDefault();if(k===' ')action()});
+function stars(){for(let i=0;i<60;i++){ctx.fillStyle='#8abaff';ctx.fillRect((i*137)%W,(i*83+t*1.4)%H,3,3)}}
+function drawGrid(){ctx.strokeStyle='#254367';for(let i=0;i<46;i++){ctx.beginPath();ctx.moveTo(i*20,0);ctx.lineTo(i*20,H);ctx.stroke()}}
+canvas.addEventListener('pointerdown',e=>{let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;let b=buttons.find(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h);if(b&&running)b.fn();else if(mode==='maze'&&running)moveMaze()});
+window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(k==='enter'&&running){submitAnswer();return}if(k==='backspace'&&running&&['number','code','word','math'].includes(mode)){answer=answer.slice(0,-1);draw();e.preventDefault();return}if(/^[a-z0-9]$/.test(k)&&running&&['number','code','word','math'].includes(mode)){answer+=k.toUpperCase();draw();return}keys[k]=true;if(k.startsWith('arrow')||k===' ')e.preventDefault();if(k===' '&&running)action()});
 window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;if(k==='action')action()});['pointerup','pointerleave','pointercancel'].forEach(v=>b.addEventListener(v,()=>keys[k]=false))});
-canvas.addEventListener('pointerdown',e=>{if(mode==='ttt'&&running){let r=canvas.getBoundingClientRect(),mx=(e.clientX-r.left)*W/r.width,my=(e.clientY-r.top)*H/r.height,col=Math.floor((mx-310)/95),row=Math.floor((my-210)/80),i=row*3+col;if(col>=0&&col<3&&row>=0&&row<3&&!board[i]){board[i]='X';let z=board.findIndex(v=>!v);if(z>=0)board[z]='O';score+=2;draw();hud()}}});
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;if(k==='action')action();if(mode==='maze')moveMaze()});['pointerup','pointerleave','pointercancel'].forEach(v=>b.addEventListener(v,()=>keys[k]=false))});
+function mazeTick(){if(mode==='maze'&&running&&!paused)moveMaze()}
+setInterval(mazeTick,130);
+const oldAction=action;
+function pauseGame(){if(!running&&!paused)return;paused=!paused;if(paused){cancelAnimationFrame(raf);say('PAUSED')}else{last=performance.now();say('GO!');raf=requestAnimationFrame(loop)}}
+function startGameButton(){startGame()}
 draw();
 </script></body></html>
